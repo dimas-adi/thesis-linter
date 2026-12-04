@@ -12,6 +12,6 @@ cargo test 2>&1 | tee "$test_log"
 passed="$(grep -E '^test result: ok\. [0-9]+ passed' "$test_log" | sed -E 's/^test result: ok\. ([0-9]+) passed.*/\1/' | awk '{s+=$1} END {print s+0}')"
 bash scripts/check-baseline.sh "$passed"
 cargo build --release
-target/release/docx-lint --help > /dev/null
+target/release/thesis-linter --help > /dev/null
 echo "smoke: release binary OK"
 echo "VALIDATE OK"

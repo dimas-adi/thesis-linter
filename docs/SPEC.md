@@ -1,4 +1,4 @@
-# Project Specification: `docx-lint`
+# Project Specification: Thesis Linter
 
 Standalone Windows tool that lints academic `.docx` theses against a configurable university profile and auto-fixes the mechanical problems. Code, schema, and tests are the sources of truth; this file describes what they do as of the migration on 2026-11-05.
 
@@ -7,7 +7,7 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - **Terms:** *profile* (one university's rules), *chapter* (a `BAB` heading), *front matter* (everything before the first chapter), *caption* (`Gambar`/`Tabel` line), *violation* (one finding with a code), *dictionary* (`profiles/foreign_terms.txt`).
 - **Format:** `cargo fmt` defaults; clippy warnings are errors. Comments follow AGENTS: `WHY:` Comments.
 - **Tests:** integration tests in `tests/`, one file per area. Documents are synthetic, built by `tests/common/mod.rs`, inside `tempfile` directories.
-- **GUI logic:** every GUI action is a public method on `DocxLintApp` with no `egui` type in its signature, so `cargo test` covers it without a window.
+- **GUI logic:** every GUI action is a public method on `ThesisLinterApp` with no `egui` type in its signature, so `cargo test` covers it without a window.
 
 ## Stack
 - **Language:** Rust edition 2024 (toolchain seen at migration: rustc and cargo 1.98.1; no `rust-toolchain` file).
@@ -24,9 +24,9 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - `src/structure.rs`: paragraph parsing; heading, caption, citation, draft-token, double-space, and italic checks; `Ctx` exemptions.
 - `src/fixer.rs`: `fix_file`, `fix_xml`, italic run splitting.
 - `src/report.rs`: HTML report.
-- `src/gui.rs`: `DocxLintApp` state, actions, and `egui` panels.
+- `src/gui.rs`: `ThesisLinterApp` state, actions, and `egui` panels.
 - `src/theme.rs` *(from Phase 8)*: `Theme` color tokens, text styles, and bundled font setup from `docs/DESIGN.md`.
-- `assets/fonts/`: bundled OFL fonts (Atkinson Hyperlegible, IBM Plex Mono) and their licenses.
+- `assets/fonts/`: bundled OFL fonts (Hanken Grotesk static instances, IBM Plex Mono) and their licenses.
 - `docs/DESIGN.md`: the GUI design contract (D-008).
 - `tests/`: `check_cli`, `config_cli`, `structure_cli`, `academic_cli`, `fix_report_cli`, `gui_state`, `phase4_cli`, `common/mod.rs`.
 - `scripts/validate.sh`: the gate. `docs/reviews/`: review output. `docs/archive/`: old planning docs.
@@ -77,7 +77,7 @@ The project has no secrets today. `scripts/validate.sh` needs no local env file.
 2. `cargo clippy --all-targets -- -D warnings`
 3. `cargo test`, then `scripts/check-baseline.sh` compares the summed passed count with `BASE_TEST_PASS` in `scripts/baseline.env` *(check added by Phase 1)*
 4. `cargo build --release`
-5. `target/release/docx-lint --help` exits 0 *(smoke check added by Phase 1)*
+5. `target/release/thesis-linter --help` exits 0 *(smoke check added by Phase 1)*
 6. Prints `VALIDATE OK`
 
 State and isolation: tests write only inside `tempfile` directories, use no network, and never read real documents or `./profiles/` of the repo. Baseline at migration: 37 passing tests.
@@ -168,16 +168,16 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **R-065:** Output-path aliasing (R-010) follows the file system: on a case-insensitive file system a different letter case of the input is rejected; on a case-sensitive one it is a different file and is allowed, and the input stays byte-identical. *(existing test: case_variant_output_follows_file_system)*
 
 ### Product name
-- **R-066:** The product is named Thesis Linter: the binary is `thesis-linter` (`thesis-linter.exe` on Windows), `--help` names `thesis-linter`, the window title is `Thesis Linter`, and the HTML report title and heading are `Thesis Linter report` (D-007). *(not yet tested)*
+- **R-066:** The product is named Thesis Linter: the binary is `thesis-linter` (`thesis-linter.exe` on Windows), `--help` names `thesis-linter`, the window title is `Thesis Linter`, and the HTML report title and heading are `Thesis Linter report` (D-007). *(existing test: product_name_is_thesis_linter)*
 
 ### GUI design (`docs/DESIGN.md`)
-- **R-067:** Every GUI color comes from the `Theme` tokens in DESIGN: Tokens, in a light and a dark theme, and each text token meets the DESIGN contrast floor of 4.5:1 on its backgrounds. *(not yet tested)*
+- **R-067:** Every GUI color comes from the `Theme` tokens in DESIGN: Tokens, in one light theme used whatever the OS theme is, and every pair named in the DESIGN contrast floor meets it. *(not yet tested)*
 - **R-068:** The bundled fonts from `assets/fonts/` are installed into the `egui` context at startup and mapped to the DESIGN: Type roles; no installed system font is needed. *(not yet tested)*
 - **R-069:** With no document loaded, the central panel shows `Open a thesis (.docx) or drop it here.` and an `Open thesis…` button, and no findings table. *(not yet tested)*
 - **R-070:** Each finding row shows the paragraph number (`¶ <n>`, or `Document` for 0), the human label from DESIGN: Copy, the code, and the message; each filter tab shows its count, and the counts match `filtered()`. *(not yet tested)*
 - **R-071:** A clean run shows `No violations found.`; a tab with no findings shows `No <tab> findings.`. *(not yet tested)*
 - **R-072:** At 800x600 every text shape, including a 400-character message and a 120-character file name, lies inside its clip rect and the window. *(not yet tested)*
-- **R-073:** A status starting with `Error` is drawn in the `danger` token; other statuses use `ink_muted`. *(not yet tested)*
+- **R-073:** A status starting with `Error` is drawn in the `error` token; other statuses use `muted`. *(not yet tested)*
 
 ## Non-Goals
 - Checking anything other than `word/document.xml`: headers, footers, footnotes, and `styles.xml` are out of scope (D-002).
@@ -188,10 +188,10 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 ## Human-Only Checks
 - **H-WORD:** A file produced by `--fix` opens in real Microsoft Word with no repair prompt, and its layout looks intact.
 - **H-GUI:** The window, panels, drag-and-drop, and the Windows Open and Save dialogs work on a real screen.
-- **H-EXE:** Double-clicking `docx-lint.exe` from another folder, on a machine without the Rust toolchain, opens the GUI.
+- **H-EXE:** Double-clicking `thesis-linter.exe` from another folder, on a machine without the Rust toolchain, opens the GUI.
 - **H-REAL:** A real thesis, kept outside the repo, gives no false positives the owner considers wrong.
 - **H-LINUX:** On the owner's Linux laptop, `cargo run --release` with no arguments opens the GUI, and the Open and Save dialogs and drag-and-drop work.
-- **H-DESIGN:** At 1280x800 in light and dark OS themes, the owner finds the GUI matches `docs/DESIGN.md`: regions, states, copy, and none of the DESIGN: Bans.
+- **H-DESIGN:** At 1280x800, with the OS in light and in dark mode (the app stays light), the owner finds the GUI matches `docs/DESIGN.md`: regions, states, copy, and none of the DESIGN: Bans.
 
 ## Decisions
 - **D-001 (2026-11-05):** What must not change? The CLI contract, input-file safety, the profile format, and the launch mode. Rules: R-001 to R-006, R-010, R-040, R-044, R-045.
@@ -201,4 +201,4 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **D-005 (2026-11-05, planner default):** Real thesis `.docx` files are protected and `*.docx` and `/profiles/` are gitignored, because tests need neither and `git add -A` would otherwise commit personal data. The owner may override this. Rules: Protected Files.
 - **D-006 (2026-12-04):** Which operating systems? Linux and Windows; the owner develops on Linux. Rules: R-064, R-065; Non-Goals; Checks: H-LINUX.
 - **D-007 (2026-12-04):** What is the product called? Thesis Linter, matching the repository; the binary becomes `thesis-linter`. The profile format and `./profiles/` stay unchanged (R-044). Rules: R-066.
-- **D-008 (2026-12-04):** How should the GUI look? It follows `docs/DESIGN.md`, adapted from the impeccable design skill (Operate mode, craft floor). Rules: R-067 to R-073; Checks: H-DESIGN.
+- **D-008 (2026-12-04):** How should the GUI look? It follows `docs/DESIGN.md`, adapted from the Hallmark design skill (github.com/nutlope/hallmark: the Floor, app-screen scope, Almanac theme, light only); it replaced an earlier draft based on the impeccable skill the same day. Rules: R-067 to R-073; Checks: H-DESIGN.

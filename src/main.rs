@@ -1,13 +1,16 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use docx_lint::config::{ProfileStore, default_dir};
-use docx_lint::{fixer, linter, report};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use thesis_linter::config::{ProfileStore, default_dir};
+use thesis_linter::{fixer, linter, report};
 
 #[derive(Parser)]
-#[command(name = "docx-lint", about = "Academic .docx linter")]
+#[command(
+    name = "thesis-linter",
+    about = "Thesis Linter: checks a thesis .docx against campus formatting rules"
+)]
 struct Cli {
     /// Directory holding profile .toml files
     #[arg(long, global = true)]
@@ -136,7 +139,7 @@ fn print_violations(out: &mut impl Write, violations: &[linter::Violation]) -> s
 fn main() -> ExitCode {
     // WHY: 0 args (double-click) means GUI; any args mean headless CLI.
     if std::env::args_os().len() <= 1 {
-        return match docx_lint::gui::run() {
+        return match thesis_linter::gui::run() {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("error: {e}");

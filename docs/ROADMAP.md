@@ -59,7 +59,7 @@ Phase numbers restart at this migration. Commits before the `before-loop` tag us
 **Commit:** `refactor: rename docx-lint to Thesis Linter`
 
 ## Phase 8: GUI Redesign (PENDING)
-**Goal:** Rebuild the GUI on the design contract in `docs/DESIGN.md` (adapted from the impeccable design skill): theme tokens, bundled fonts, the four layout regions, designed empty, clean, filtered, and error states, and a findings table with human labels and the paragraph margin (D-008). No change to lint, fix, or profile behavior.
+**Goal:** Rebuild the GUI on the design contract in `docs/DESIGN.md` (adapted from the Hallmark design skill, Almanac theme): theme tokens, bundled fonts, the four layout regions, designed empty, clean, filtered, and error states, and a findings table with human labels and the paragraph margin (D-008). No change to lint, fix, or profile behavior.
 **Model:** Sonnet, default effort.
 **Exit gate:** `bash scripts/validate.sh` exits 0 with a raised baseline; `grep -rn "Color32::from_rgb" src | grep -v src/theme.rs` prints nothing.
 **Human checks:** H-GUI, H-DESIGN.

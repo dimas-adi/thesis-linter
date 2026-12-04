@@ -494,23 +494,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "docx-lint"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "eframe",
- "quick-xml 0.42.0",
- "rfd",
- "same-file",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "zip",
-]
-
-[[package]]
 name = "downcast-rs"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2331,6 +2314,23 @@ dependencies = [
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "thesis-linter"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "eframe",
+ "quick-xml 0.42.0",
+ "rfd",
+ "same-file",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "zip",
 ]
 
 [[package]]

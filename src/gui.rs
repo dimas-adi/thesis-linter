@@ -41,7 +41,7 @@ impl FilterTab {
 }
 
 /// All GUI state and actions live here (no egui types) so `cargo test` covers them headlessly.
-pub struct DocxLintApp {
+pub struct ThesisLinterApp {
     store: ProfileStore,
     pub profile: ProfileConfig,
     pub profile_names: Vec<String>,
@@ -55,7 +55,7 @@ pub struct DocxLintApp {
     saved_name: String,
 }
 
-impl DocxLintApp {
+impl ThesisLinterApp {
     pub fn new(store: ProfileStore) -> Self {
         let (profile, status) = match store.resolve(None) {
             Ok(p) => (p, "Ready. Open or drop a .docx file.".to_string()),
@@ -65,7 +65,7 @@ impl DocxLintApp {
             ),
         };
         let dictionary_text = store.load_dictionary_text();
-        let mut app = DocxLintApp {
+        let mut app = ThesisLinterApp {
             store,
             dictionary_text,
             saved_name: profile.profile_name.clone(),
@@ -405,7 +405,7 @@ impl DocxLintApp {
     }
 }
 
-impl eframe::App for DocxLintApp {
+impl eframe::App for ThesisLinterApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let dropped: Vec<PathBuf> = ui.ctx().input(|i| {
             i.raw
@@ -426,12 +426,14 @@ impl eframe::App for DocxLintApp {
     }
 }
 
+pub const APP_TITLE: &str = "Thesis Linter";
+
 pub fn run() -> eframe::Result {
     eframe::run_native(
-        "docx-lint",
+        APP_TITLE,
         eframe::NativeOptions::default(),
         Box::new(|_cc| {
-            Ok(Box::new(DocxLintApp::new(ProfileStore::new(
+            Ok(Box::new(ThesisLinterApp::new(ProfileStore::new(
                 crate::config::default_dir(),
             ))))
         }),

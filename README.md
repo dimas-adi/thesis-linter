@@ -1,6 +1,6 @@
-# docx-lint
+# Thesis Linter
 
-A standalone Windows tool (`docx-lint.exe`) that lints academic `.docx` theses against a
+A standalone Windows tool (`thesis-linter.exe`) that lints academic `.docx` theses against a
 configurable university profile, and can auto-fix the mechanical problems.
 
 - **GUI** (run with no arguments / double-click): pick or drop a `.docx`, edit profile
@@ -10,34 +10,46 @@ configurable university profile, and can auto-fix the mechanical problems.
 ## Build
 
 ```bash
-cargo build --release      # target/release/docx-lint.exe
+cargo build --release      # target/release/thesis-linter.exe
 bash scripts/validate.sh   # fmt + clippy + tests + release build; must print VALIDATE OK
 ```
 
 ## Build on Linux
 
-Linux (x86_64, X11 or Wayland) is supported. Install the system packages first
-(Debian/Ubuntu names):
+Linux (x86_64, X11 or Wayland) is supported. Install the system packages first.
+
+Arch/CachyOS:
+
+```bash
+sudo pacman -S --needed pkgconf wayland libxkbcommon
+```
+
+Debian/Ubuntu:
 
 ```bash
 sudo apt install pkg-config libwayland-dev libxkbcommon-dev
-cargo build --release      # target/release/docx-lint
+```
+
+Then build:
+
+```bash
+cargo build --release      # target/release/thesis-linter
 bash scripts/validate.sh
 ```
 
 ## CLI usage
 
 ```bash
-docx-lint check thesis.docx                       # exit 0 only when there are no violations
-docx-lint check thesis.docx --json                # machine-readable output
-docx-lint check thesis.docx --fix fixed.docx      # write an auto-fixed copy, re-lint it
-docx-lint check thesis.docx --html report.html    # HTML report
-docx-lint check thesis.docx --profile other_kampus
+thesis-linter check thesis.docx                       # exit 0 only when there are no violations
+thesis-linter check thesis.docx --json                # machine-readable output
+thesis-linter check thesis.docx --fix fixed.docx      # write an auto-fixed copy, re-lint it
+thesis-linter check thesis.docx --html report.html    # HTML report
+thesis-linter check thesis.docx --profile other_kampus
 
-docx-lint config init other_kampus                # create a profile with defaults
-docx-lint config set other_kampus page.top_cm 3.0
-docx-lint config use other_kampus
-docx-lint config show
+thesis-linter config init other_kampus                # create a profile with defaults
+thesis-linter config set other_kampus page.top_cm 3.0
+thesis-linter config use other_kampus
+thesis-linter config show
 ```
 
 Use `--profiles-dir <dir>` to point at a different profiles folder.

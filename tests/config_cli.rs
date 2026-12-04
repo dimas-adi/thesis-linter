@@ -1,7 +1,7 @@
 use std::process::{Command, Output};
 
 fn run(dir: &std::path::Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .args(args)
         .output()

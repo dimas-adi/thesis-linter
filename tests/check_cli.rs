@@ -48,7 +48,7 @@ fn spacing_error_flagged() {
 fn profile_drives_validation() {
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path();
-    let bin = env!("CARGO_BIN_EXE_docx-lint");
+    let bin = env!("CARGO_BIN_EXE_thesis-linter");
     for args in [
         vec!["config", "init", "p2"],
         vec!["config", "set", "p2", "page.left_cm", "2.54"],
@@ -72,7 +72,7 @@ fn profile_drives_validation() {
 #[test]
 fn missing_file_errors() {
     let tmp = tempfile::tempdir().unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let out = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(tmp.path())
         .args(["check", "nope.docx"])
         .output()
@@ -88,9 +88,11 @@ fn oversized_document_xml_is_rejected() {
         &docx,
         &document_xml(&format!("{GOOD_PARA}{}", good_sect_pr())),
     );
-    let size = docx_lint::linter::read_document_xml(&docx).unwrap().len() as u64;
-    assert!(docx_lint::linter::read_document_xml_limited(&docx, size).is_ok());
-    let err = docx_lint::linter::read_document_xml_limited(&docx, size - 1).unwrap_err();
+    let size = thesis_linter::linter::read_document_xml(&docx)
+        .unwrap()
+        .len() as u64;
+    assert!(thesis_linter::linter::read_document_xml_limited(&docx, size).is_ok());
+    let err = thesis_linter::linter::read_document_xml_limited(&docx, size - 1).unwrap_err();
     assert!(err.to_string().contains("limit"), "{err}");
 }
 
@@ -115,7 +117,7 @@ fn malformed_xml_variants_exit_2() {
             let tmp = tempfile::tempdir().unwrap();
             let d = tmp.path();
             write_docx(&d.join("in.docx"), xml);
-            let mut cmd = Command::new(env!("CARGO_BIN_EXE_docx-lint"));
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_thesis-linter"));
             cmd.current_dir(d).args(["check", "in.docx"]);
             if fix {
                 cmd.args(["--fix", "out.docx"]);
@@ -133,7 +135,7 @@ fn malformed_xml_variants_exit_2() {
 
 #[test]
 fn profiles_dir_without_subcommand_exits_2() {
-    let out = Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let out = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .args(["--profiles-dir", "x"])
         .output()
         .unwrap();
@@ -153,7 +155,7 @@ fn caption_number_overflow_does_not_panic() {
     );
     let docx = tmp.path().join("t.docx");
     write_docx(&docx, &document_xml(&body));
-    let out = Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let out = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(tmp.path())
         .args(["check", "t.docx"])
         .output()
@@ -174,7 +176,7 @@ fn closed_stdout_does_not_panic() {
         &docx,
         &document_xml(&format!("{GOOD_PARA}{}", good_sect_pr())),
     );
-    let mut child = Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(tmp.path())
         .args(["check", "t.docx"])
         .stdout(std::process::Stdio::piped())
@@ -193,7 +195,7 @@ fn closed_stdout_does_not_panic() {
 }
 
 fn run_bin(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .args(args)
         .output()
@@ -409,4 +411,37 @@ fn heading_styles_skip_size_but_keep_font_check() {
         viol_pairs(&v, "violations"),
         vec![font(1), font(2), font(3), font(3)]
     );
+}
+
+#[test]
+fn product_name_is_thesis_linter() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let help = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    assert!(help.status.success());
+    let stdout = String::from_utf8_lossy(&help.stdout);
+    assert!(stdout.contains("thesis-linter"), "{stdout}");
+    assert!(stdout.contains("Thesis Linter"), "{stdout}");
+
+    write_docx(
+        &d.join("in.docx"),
+        &document_xml(&format!("{GOOD_PARA}{}", good_sect_pr())),
+    );
+    let st = Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
+        .current_dir(d)
+        .args(["check", "in.docx", "--html", "r.html"])
+        .status()
+        .unwrap();
+    assert_eq!(st.code(), Some(0));
+    let html = std::fs::read_to_string(d.join("r.html")).unwrap();
+    assert!(
+        html.contains("<title>Thesis Linter report</title>"),
+        "{html}"
+    );
+    assert!(html.contains("<h1>Thesis Linter report</h1>"), "{html}");
+
+    assert_eq!(thesis_linter::gui::APP_TITLE, "Thesis Linter");
 }

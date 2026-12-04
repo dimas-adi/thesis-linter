@@ -8,7 +8,7 @@ const BAD_PARA: &str = "<w:p><w:pPr><w:spacing w:line=\"240\" w:lineRule=\"auto\
 <w:t xml:space=\"preserve\">dua  spasi &amp; </w:t></w:r><w:r><w:t xml:space=\"preserve\"> lanjut</w:t></w:r></w:p>";
 
 fn run(dir: &std::path::Path, args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .args(args)
         .output()

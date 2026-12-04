@@ -1,9 +1,9 @@
 mod common;
 use common::*;
-use docx_lint::config::ProfileStore;
-use docx_lint::gui::DocxLintApp;
 use std::io::Read;
 use std::path::Path;
+use thesis_linter::config::ProfileStore;
+use thesis_linter::gui::ThesisLinterApp;
 
 /// Paragraph with explicit size (half-points) and line spacing (240ths), Times New Roman.
 fn sized_para(text: &str, half_pt: u32, line: u32) -> String {
@@ -164,7 +164,7 @@ fn external_dictionary_is_merged_for_cli_and_gui() {
 
     // GUI: editing the dictionary box persists to the file and re-lints.
     write_docx(&d.join("g.docx"), &document_xml(&body(&doc)));
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     app.load_file(&d.join("g.docx"));
     assert_eq!(app.violations.len(), 1);
     app.dictionary_text = "docker\n".into();
@@ -200,7 +200,7 @@ fn fixer_splits_runs_so_foreign_terms_become_italic() {
     ]);
     write_docx(&d.join("in.docx"), &document_xml(&b));
     let run = |args: &[&str]| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
             .current_dir(d)
             .args(args)
             .output()
@@ -257,7 +257,7 @@ fn fixer_handles_multi_child_runs_and_hyperlinks() {
     let b = body(&[frag.to_string(), link.to_string()]);
     write_docx(&d.join("in.docx"), &document_xml(&b));
     let run = |args: &[&str]| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
             .current_dir(d)
             .args(args)
             .output()
@@ -513,7 +513,7 @@ fn save_keeps_profile_term_also_in_dictionary() {
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path();
     let run = |args: &[&str]| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+        std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
             .current_dir(d)
             .args(args)
             .output()

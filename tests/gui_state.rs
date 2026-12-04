@@ -1,16 +1,16 @@
 mod common;
 use common::*;
-use docx_lint::config::ProfileStore;
-use docx_lint::gui::{DocxLintApp, FilterTab};
+use thesis_linter::config::ProfileStore;
+use thesis_linter::gui::{FilterTab, ThesisLinterApp};
 
 const BAD_PARA: &str = "<w:p><w:pPr><w:spacing w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>\
 <w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"22\"/></w:rPr>\
 <w:t xml:space=\"preserve\">TODO dua  spasi</w:t></w:r></w:p>";
 
-fn app_with_doc(d: &std::path::Path) -> DocxLintApp {
+fn app_with_doc(d: &std::path::Path) -> ThesisLinterApp {
     let body = format!("{BAD_PARA}{}", sect_pr(1440, 1440, 1440, 1440));
     write_docx(&d.join("in.docx"), &document_xml(&body));
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     app.load_file(&d.join("in.docx"));
     app
 }
@@ -27,7 +27,7 @@ fn load_file_populates_violations_and_status() {
 #[test]
 fn load_missing_file_sets_error_banner() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(tmp.path().join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(tmp.path().join("profiles")));
     app.load_file(&tmp.path().join("nope.docx"));
     assert!(app.violations.is_empty());
     assert!(app.status.starts_with("Error"));
@@ -97,7 +97,7 @@ fn autofix_and_export_html_write_files() {
 #[test]
 fn actions_without_document_report_error() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(tmp.path().join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(tmp.path().join("profiles")));
     app.auto_fix(&tmp.path().join("x.docx"));
     assert!(app.status.starts_with("Error"));
     app.export_html(&tmp.path().join("x.html"));
@@ -106,8 +106,8 @@ fn actions_without_document_report_error() {
 
 // ---- Phase 5 ----
 
-use docx_lint::config::ProfileConfig;
 use eframe::egui;
+use thesis_linter::config::ProfileConfig;
 
 fn write_clean_doc(path: &std::path::Path) {
     let body = format!("{}{}", good_para("Isi bersih."), good_sect_pr());
@@ -183,7 +183,7 @@ fn case_variant_output_follows_file_system() {
 fn export_html_never_reports_a_failed_or_stale_lint() {
     let tmp = tempfile::tempdir().unwrap();
     let d = tmp.path();
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     std::fs::write(d.join("bad.docx"), b"not a zip").unwrap();
     for name in ["bad.docx", "missing.docx"] {
         app.load_file(&d.join(name));
@@ -212,7 +212,7 @@ fn saved_profile_survives_restart() {
     app.profile.page.top_cm = 3.3;
     app.save_profile();
     assert!(app.status.contains("Saved profile"), "{}", app.status);
-    let restarted = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let restarted = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     assert_eq!(restarted.profile.page.top_cm, 3.3);
     assert_eq!(store.resolve(None).unwrap().page.top_cm, 3.3);
 
@@ -224,7 +224,7 @@ fn saved_profile_survives_restart() {
         (resolved.profile_name.as_str(), resolved.page.top_cm),
         ("renamed", 2.2)
     );
-    let restarted = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let restarted = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     assert_eq!(restarted.profile.profile_name, "renamed");
     assert_eq!(restarted.profile.page.top_cm, 2.2);
 }
@@ -288,7 +288,7 @@ fn save_refuses_to_replace_another_profile() {
     let file = d.join("profiles/kampus_b.toml");
     let before = std::fs::read(&file).unwrap();
 
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     app.profile.profile_name = "kampus_b".into();
     app.save_profile();
     assert!(app.status.starts_with("Error"), "{}", app.status);
@@ -318,13 +318,13 @@ fn dictionary_box_keeps_comments_on_save() {
     let file = d.join("profiles/foreign_terms.txt");
     let text = b"# Istilah asing bab 2\nkernel\n\n# Istilah bab 3\nthread\n";
     std::fs::write(&file, text).unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     assert_eq!(app.dictionary_text.as_bytes(), text);
     app.save_dictionary();
     assert_eq!(std::fs::read(&file).unwrap(), text);
 }
 
-fn has_term(app: &DocxLintApp, term: &str) -> bool {
+fn has_term(app: &ThesisLinterApp, term: &str) -> bool {
     app.profile
         .academic
         .foreign_terms_must_italicize
@@ -349,7 +349,7 @@ fn dictionary_overlap_term_survives_gui_save() {
         t.contains("\"framework\"")
     };
 
-    let mut app = DocxLintApp::new(ProfileStore::new(&profiles));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(&profiles));
     assert!(has_term(&app, "framework"));
     app.dictionary_text.clear();
     app.save_dictionary();
@@ -375,7 +375,7 @@ fn save_dictionary_replaces_only_old_words() {
     store.set_active("p").unwrap();
     std::fs::write(profiles.join("foreign_terms.txt"), "alpha\n").unwrap();
 
-    let mut app = DocxLintApp::new(ProfileStore::new(&profiles));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(&profiles));
     assert!(has_term(&app, "alpha"));
     app.dictionary_text = "beta".into();
     app.save_dictionary();
@@ -405,10 +405,10 @@ fn filter_tabs_partition_every_code() {
         sect_pr(1440, 1440, 1440, 1440)
     );
     write_docx(&d.join("in.docx"), &document_xml(&body));
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     app.load_file(&d.join("in.docx"));
 
-    let tab_codes = |app: &mut DocxLintApp, tab: FilterTab| {
+    let tab_codes = |app: &mut ThesisLinterApp, tab: FilterTab| {
         app.filter = tab;
         let mut codes: Vec<String> = app.filtered().iter().map(|v| v.code.clone()).collect();
         codes.sort();
@@ -429,7 +429,7 @@ fn filter_tabs_partition_every_code() {
             "FOREIGN_TERM_NOT_ITALIC"
         ]
     );
-    let count = |app: &mut DocxLintApp, tab| {
+    let count = |app: &mut ThesisLinterApp, tab| {
         app.filter = tab;
         app.filtered().len()
     };
@@ -463,7 +463,7 @@ fn collect(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<Drawn>) {
 }
 
 /// Runs `eframe::App::ui` for several frames at a fixed size and returns the last frame's text shapes.
-fn render(app: &mut DocxLintApp, width: f32, height: f32) -> Vec<Drawn> {
+fn render(app: &mut ThesisLinterApp, width: f32, height: f32) -> Vec<Drawn> {
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let mut last = Vec::new();
@@ -488,7 +488,7 @@ fn render(app: &mut DocxLintApp, width: f32, height: f32) -> Vec<Drawn> {
 #[test]
 fn save_buttons_stay_on_screen_with_long_dictionary() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(tmp.path().join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(tmp.path().join("profiles")));
     app.dictionary_text = (0..500).map(|i| format!("word{i}\n")).collect();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
     let drawn = render(&mut app, 800.0, 600.0);
@@ -505,7 +505,7 @@ fn save_buttons_stay_on_screen_with_long_dictionary() {
 #[test]
 fn panel_render_keeps_large_margin() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(tmp.path().join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(tmp.path().join("profiles")));
     app.profile.page.top_cm = 12.5;
     render(&mut app, 800.0, 600.0);
     assert_eq!(app.profile.page.top_cm, 12.5);
@@ -514,7 +514,7 @@ fn panel_render_keeps_large_margin() {
 #[test]
 fn status_does_not_accumulate_without_document() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(tmp.path().join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(tmp.path().join("profiles")));
     for _ in 0..3 {
         app.save_profile();
     }
@@ -535,7 +535,7 @@ fn switch_clears_old_error_and_refreshes_list() {
     let d = tmp.path();
     let store = ProfileStore::new(d.join("profiles"));
     store.init("kampus_b").unwrap();
-    let mut app = DocxLintApp::new(ProfileStore::new(d.join("profiles")));
+    let mut app = ThesisLinterApp::new(ProfileStore::new(d.join("profiles")));
     assert!(app.profile_names.contains(&"default_kampus".to_string()));
     app.switch_profile("missing");
     assert!(app.status.starts_with("Error"));

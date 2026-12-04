@@ -80,11 +80,11 @@ pub fn run_para(runs: &[(&str, bool)]) -> String {
     format!("<w:p><w:pPr><w:spacing w:line=\"360\" w:lineRule=\"auto\"/></w:pPr>{rs}</w:p>")
 }
 
-/// Writes `body` to `<dir>/t.docx` and runs `docx-lint check --json` on it.
+/// Writes `body` to `<dir>/t.docx` and runs `thesis-linter check --json` on it.
 pub fn lint_body(dir: &Path, body: &str, extra: &[&str]) -> (bool, serde_json::Value) {
     let docx = dir.join("t.docx");
     write_docx(&docx, &document_xml(body));
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .arg("check")
         .arg(&docx)
@@ -106,9 +106,9 @@ pub fn viol_codes(v: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
-/// Runs `docx-lint config ...` in `dir`.
+/// Runs `thesis-linter config ...` in `dir`.
 pub fn config(dir: &Path, args: &[&str]) {
-    let st = std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let st = std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .arg("config")
         .args(args)
@@ -122,7 +122,7 @@ pub fn config(dir: &Path, args: &[&str]) {
 pub fn fix_body(dir: &Path, body: &str) -> (serde_json::Value, String) {
     use std::io::Read;
     write_docx(&dir.join("in.docx"), &document_xml(body));
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_docx-lint"))
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_thesis-linter"))
         .current_dir(dir)
         .args(["check", "in.docx", "--fix", "out.docx", "--json"])
         .output()

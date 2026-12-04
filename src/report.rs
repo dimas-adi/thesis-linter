@@ -31,13 +31,13 @@ pub fn render_html(file: &str, cfg: &ProfileConfig, violations: &[Violation]) ->
         *counts.entry(x.code.as_str()).or_default() += 1;
     }
     let mut h = String::from(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>docx-lint report</title>\
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Thesis Linter report</title>\
 <style>body{font-family:sans-serif;margin:2rem}table{border-collapse:collapse}\
 td,th{border:1px solid #ccc;padding:4px 10px;text-align:left}th{background:#f3f3f3}\
 .ok{color:#17803d}.bad{color:#b42318}</style></head><body>",
     );
     h.push_str(&format!(
-        "<h1>docx-lint report</h1><p>File: <b>{}</b><br>Profile: <b>{}</b></p>",
+        "<h1>Thesis Linter report</h1><p>File: <b>{}</b><br>Profile: <b>{}</b></p>",
         esc(file),
         esc(&cfg.profile_name)
     ));
