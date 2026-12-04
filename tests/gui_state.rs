@@ -440,51 +440,6 @@ fn filter_tabs_partition_every_code() {
     assert_eq!(sum, app.violations.len());
 }
 
-/// One text shape from a headless render: its text, bounding rectangle, and clip rectangle.
-struct Drawn {
-    text: String,
-    rect: egui::Rect,
-    clip: egui::Rect,
-}
-
-fn collect(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<Drawn>) {
-    match shape {
-        egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, clip, out)),
-        egui::Shape::Text(t) => out.push(Drawn {
-            text: t.galley.text().to_string(),
-            rect: egui::Rect::from_min_size(
-                t.pos + t.galley.rect.min.to_vec2(),
-                t.galley.rect.size(),
-            ),
-            clip,
-        }),
-        _ => {}
-    }
-}
-
-/// Runs `eframe::App::ui` for several frames at a fixed size and returns the last frame's text shapes.
-fn render(app: &mut ThesisLinterApp, width: f32, height: f32) -> Vec<Drawn> {
-    let ctx = egui::Context::default();
-    let mut frame = eframe::Frame::_new_kittest();
-    let mut last = Vec::new();
-    for _ in 0..5 {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(width, height),
-            )),
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
-        output.textures_delta.clear();
-        last.clear();
-        for clipped in &output.shapes {
-            collect(&clipped.shape, clipped.clip_rect, &mut last);
-        }
-    }
-    last
-}
-
 #[test]
 fn save_buttons_stay_on_screen_with_long_dictionary() {
     let tmp = tempfile::tempdir().unwrap();

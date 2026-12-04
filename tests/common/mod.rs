@@ -153,3 +153,72 @@ pub fn viol_pairs(v: &serde_json::Value, key: &str) -> Vec<(String, u64)> {
         })
         .collect()
 }
+
+use eframe::egui;
+
+/// One text shape from a headless render: its text, color, bounding rectangle, and clip rectangle.
+pub struct Drawn {
+    pub text: String,
+    pub color: egui::Color32,
+    pub rect: egui::Rect,
+    pub clip: egui::Rect,
+}
+
+/// The color the glyphs of a text shape are painted in.
+fn text_color(t: &egui::epaint::TextShape) -> egui::Color32 {
+    let section = t.galley.job.sections.first().map(|s| s.format.color);
+    let color = t
+        .override_text_color
+        .or(section)
+        .unwrap_or(t.fallback_color);
+    if color == egui::Color32::PLACEHOLDER {
+        t.fallback_color
+    } else {
+        color
+    }
+}
+
+pub fn collect(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<Drawn>) {
+    match shape {
+        egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, clip, out)),
+        egui::Shape::Text(t) => out.push(Drawn {
+            text: t.galley.text().to_string(),
+            color: text_color(t),
+            rect: egui::Rect::from_min_size(
+                t.pos + t.galley.rect.min.to_vec2(),
+                t.galley.rect.size(),
+            ),
+            clip,
+        }),
+        _ => {}
+    }
+}
+
+/// Runs `eframe::App::ui` for several frames at a fixed size, after the startup theme and fonts,
+/// and returns the last frame's text shapes.
+pub fn render(
+    app: &mut thesis_linter::gui::ThesisLinterApp,
+    width: f32,
+    height: f32,
+) -> Vec<Drawn> {
+    let ctx = egui::Context::default();
+    thesis_linter::theme::setup(&ctx);
+    let mut frame = eframe::Frame::_new_kittest();
+    let mut last = Vec::new();
+    for _ in 0..5 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, height),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
+        output.textures_delta.clear();
+        last.clear();
+        for clipped in &output.shapes {
+            collect(&clipped.shape, clipped.clip_rect, &mut last);
+        }
+    }
+    last
+}

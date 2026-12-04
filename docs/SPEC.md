@@ -28,7 +28,7 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - `src/theme.rs` *(from Phase 8)*: `Theme` color tokens, text styles, and bundled font setup from `docs/DESIGN.md`.
 - `assets/fonts/`: bundled OFL fonts (Hanken Grotesk static instances, IBM Plex Mono) and their licenses.
 - `docs/DESIGN.md`: the GUI design contract (D-008).
-- `tests/`: `check_cli`, `config_cli`, `structure_cli`, `academic_cli`, `fix_report_cli`, `gui_state`, `phase4_cli`, `common/mod.rs`.
+- `tests/`: `check_cli`, `config_cli`, `structure_cli`, `academic_cli`, `fix_report_cli`, `gui_state`, `gui_design`, `phase4_cli`, `common/mod.rs`.
 - `scripts/validate.sh`: the gate. `docs/reviews/`: review output. `docs/archive/`: old planning docs.
 - `./profiles/` is runtime user data relative to the working directory. It is not part of the repo.
 
@@ -171,13 +171,13 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **R-066:** The product is named Thesis Linter: the binary is `thesis-linter` (`thesis-linter.exe` on Windows), `--help` names `thesis-linter`, the window title is `Thesis Linter`, and the HTML report title and heading are `Thesis Linter report` (D-007). *(existing test: product_name_is_thesis_linter)*
 
 ### GUI design (`docs/DESIGN.md`)
-- **R-067:** Every GUI color comes from the `Theme` tokens in DESIGN: Tokens, in one light theme used whatever the OS theme is, and every pair named in the DESIGN contrast floor meets it. *(not yet tested)*
-- **R-068:** The bundled fonts from `assets/fonts/` are installed into the `egui` context at startup and mapped to the DESIGN: Type roles; no installed system font is needed. *(not yet tested)*
-- **R-069:** With no document loaded, the central panel shows `Open a thesis (.docx) or drop it here.` and an `Open thesis…` button, and no findings table. *(not yet tested)*
-- **R-070:** Each finding row shows the paragraph number (`¶ <n>`, or `Document` for 0), the human label from DESIGN: Copy, the code, and the message; each filter tab shows its count, and the counts match `filtered()`. *(not yet tested)*
-- **R-071:** A clean run shows `No violations found.`; a tab with no findings shows `No <tab> findings.`. *(not yet tested)*
-- **R-072:** At 800x600 every text shape, including a 400-character message and a 120-character file name, lies inside its clip rect and the window. *(not yet tested)*
-- **R-073:** A status starting with `Error` is drawn in the `error` token; other statuses use `muted`. *(not yet tested)*
+- **R-067:** Every GUI color comes from the `Theme` tokens in DESIGN: Tokens, in one light theme used whatever the OS theme is, and every pair named in the DESIGN contrast floor meets it. *(existing test: theme_tokens_meet_contrast_floor)*
+- **R-068:** The bundled fonts from `assets/fonts/` are installed into the `egui` context at startup and mapped to the DESIGN: Type roles; no installed system font is needed. *(existing test: bundled_fonts_are_installed)*
+- **R-069:** With no document loaded, the central panel shows `Open a thesis (.docx) or drop it here.` and an `Open thesis…` button, and no findings table. *(existing test: empty_state_shows_open_prompt)*
+- **R-070:** Each finding row shows the paragraph number (`¶ <n>`, or `Document` for 0), the human label from DESIGN: Copy, the code, and the message; each filter tab shows its count, and the counts match `filtered()`. *(existing test: findings_rows_show_label_code_and_paragraph, filter_tabs_show_counts)*
+- **R-071:** A clean run shows `No violations found.`; a tab with no findings shows `No <tab> findings.`. *(existing test: clean_and_filtered_empty_states)*
+- **R-072:** At 800x600 every text shape, including a 400-character message and a 120-character file name, lies inside its clip rect and the window. *(existing test: layout_fits_800x600_with_long_findings)*
+- **R-073:** A status starting with `Error` is drawn in the `error` token; other statuses use `muted`. *(existing test: error_status_uses_error_color)*
 
 ## Non-Goals
 - Checking anything other than `word/document.xml`: headers, footers, footnotes, and `styles.xml` are out of scope (D-002).
