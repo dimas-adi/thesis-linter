@@ -497,7 +497,7 @@ fn switch_clears_old_error_and_refreshes_list() {
     app.switch_profile("kampus_b");
     assert!(!app.status.starts_with("Error"), "{}", app.status);
     assert!(
-        app.status.contains("Switched to 'kampus_b'."),
+        app.status.contains("Switched to ‘kampus_b’."),
         "{}",
         app.status
     );

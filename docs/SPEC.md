@@ -24,7 +24,8 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - `src/structure.rs`: paragraph parsing; heading, caption, citation, draft-token, double-space, and italic checks; `Ctx` exemptions.
 - `src/fixer.rs`: `fix_file`, `fix_xml`, italic run splitting.
 - `src/report.rs`: HTML report.
-- `src/gui.rs`: `ThesisLinterApp` state, actions, and `egui` panels.
+- `src/gui/mod.rs`: `ThesisLinterApp` state and actions, `ViewState`, `FilterTab`, `label_for`, `APP_TITLE`; no `egui` import.
+- `src/gui/view.rs`: all `egui` drawing, file dialogs, `impl eframe::App`, and `run`.
 - `src/theme.rs` *(from Phase 8)*: `Theme` color tokens, text styles, and bundled font setup from `docs/DESIGN.md`.
 - `assets/fonts/`: bundled OFL fonts (Hanken Grotesk static instances, IBM Plex Mono) and their licenses.
 - `docs/DESIGN.md`: the GUI design contract (D-008).

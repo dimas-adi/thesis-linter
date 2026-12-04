@@ -162,6 +162,8 @@ pub struct Drawn {
     pub color: egui::Color32,
     pub rect: egui::Rect,
     pub clip: egui::Rect,
+    /// The largest font size in the text, in points.
+    pub size: f32,
 }
 
 /// The color the glyphs of a text shape are painted in.
@@ -189,8 +191,257 @@ pub fn collect(shape: &egui::Shape, clip: egui::Rect, out: &mut Vec<Drawn>) {
                 t.galley.rect.size(),
             ),
             clip,
+            size: t
+                .galley
+                .job
+                .sections
+                .iter()
+                .map(|s| s.format.font_id.size)
+                .fold(0.0, f32::max),
         }),
         _ => {}
+    }
+}
+
+/// A filled or stroked shape from a headless render. `width` is 0 for a fill; a stroked
+/// rectangle's `rect` is the stroke's outer edge.
+#[derive(Clone, Copy, Debug)]
+pub struct Paint {
+    pub color: egui::Color32,
+    pub rect: egui::Rect,
+    pub width: f32,
+    pub clip: egui::Rect,
+}
+
+/// Everything one headless frame painted.
+#[derive(Default)]
+pub struct Scene {
+    pub texts: Vec<Drawn>,
+    pub fills: Vec<Paint>,
+    pub strokes: Vec<Paint>,
+    /// Every color a glyph, text background, or underline was painted in.
+    pub text_colors: Vec<egui::Color32>,
+}
+
+impl Scene {
+    /// Every color painted in this frame, transparent ones included.
+    pub fn colors(&self) -> Vec<egui::Color32> {
+        let mut all: Vec<egui::Color32> = self
+            .fills
+            .iter()
+            .chain(&self.strokes)
+            .map(|p| p.color)
+            .collect();
+        all.extend(&self.text_colors);
+        all
+    }
+
+    /// The first text shape whose text is `text`.
+    pub fn text(&self, text: &str) -> Option<&Drawn> {
+        self.texts.iter().find(|d| d.text == text)
+    }
+}
+
+fn paint(
+    out: &mut Vec<Paint>,
+    color: egui::Color32,
+    rect: egui::Rect,
+    width: f32,
+    clip: egui::Rect,
+) {
+    out.push(Paint {
+        color,
+        rect,
+        width,
+        clip,
+    });
+}
+
+fn collect_scene(shape: &egui::Shape, clip: egui::Rect, out: &mut Scene) {
+    use egui::epaint::ColorMode;
+    match shape {
+        egui::Shape::Vec(v) => v.iter().for_each(|s| collect_scene(s, clip, out)),
+        egui::Shape::Rect(r) => {
+            paint(&mut out.fills, r.fill, r.rect, 0.0, clip);
+            if r.stroke.width > 0.0 {
+                let w = r.stroke.width;
+                // WHY: a stroke's rect is its outer edge, whichever side of the shape rect it sits on.
+                let outer = match r.stroke_kind {
+                    egui::StrokeKind::Inside => r.rect,
+                    egui::StrokeKind::Middle => r.rect.expand(w / 2.0),
+                    egui::StrokeKind::Outside => r.rect.expand(w),
+                };
+                paint(&mut out.strokes, r.stroke.color, outer, w, clip);
+            }
+        }
+        egui::Shape::LineSegment { points, stroke } => {
+            let rect = egui::Rect::from_two_pos(points[0], points[1]);
+            paint(&mut out.strokes, stroke.color, rect, stroke.width, clip);
+        }
+        egui::Shape::Path(p) => {
+            let rect = egui::Rect::from_points(&p.points);
+            paint(&mut out.fills, p.fill, rect, 0.0, clip);
+            if let ColorMode::Solid(c) = p.stroke.color {
+                paint(&mut out.strokes, c, rect, p.stroke.width, clip);
+            }
+        }
+        egui::Shape::Circle(c) => {
+            let rect = egui::Rect::from_center_size(c.center, egui::Vec2::splat(c.radius * 2.0));
+            paint(&mut out.fills, c.fill, rect, 0.0, clip);
+            paint(&mut out.strokes, c.stroke.color, rect, c.stroke.width, clip);
+        }
+        egui::Shape::Mesh(m) => {
+            let rect = m.calc_bounds();
+            for v in &m.vertices {
+                paint(&mut out.fills, v.color, rect, 0.0, clip);
+            }
+        }
+        egui::Shape::Text(t) => {
+            collect(shape, clip, &mut out.texts);
+            // WHY: mirrors epaint's text tessellation, so selection fills and placeholder colors count too.
+            for row in &t.galley.rows {
+                let visuals = &row.row.visuals;
+                for (i, v) in visuals.mesh.vertices.iter().enumerate() {
+                    let color = match t.override_text_color {
+                        Some(c) if visuals.glyph_vertex_range.contains(&i) => c,
+                        _ if v.color == egui::Color32::PLACEHOLDER => t.fallback_color,
+                        _ => v.color,
+                    };
+                    out.text_colors.push(color);
+                }
+            }
+            if t.underline.width > 0.0 {
+                out.text_colors.push(t.underline.color);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A headless window that keeps its `egui` state between frames and takes input events.
+pub struct Gui {
+    pub ctx: egui::Context,
+    frame: eframe::Frame,
+    pub size: egui::Vec2,
+}
+
+impl Gui {
+    /// A window of the given size with the startup theme and fonts.
+    pub fn new(width: f32, height: f32) -> Gui {
+        let ctx = egui::Context::default();
+        thesis_linter::theme::setup(&ctx);
+        Gui {
+            ctx,
+            frame: eframe::Frame::_new_kittest(),
+            size: egui::vec2(width, height),
+        }
+    }
+
+    pub fn screen(&self) -> egui::Rect {
+        egui::Rect::from_min_size(egui::Pos2::ZERO, self.size)
+    }
+
+    /// Runs one frame with `input` (its screen rect is set to the window).
+    pub fn frame_with(
+        &mut self,
+        app: &mut thesis_linter::gui::ThesisLinterApp,
+        mut input: egui::RawInput,
+    ) -> Scene {
+        input.screen_rect = Some(self.screen());
+        let mut output = self
+            .ctx
+            .run_ui(input, |ui| eframe::App::ui(app, ui, &mut self.frame));
+        output.textures_delta.clear();
+        let mut scene = Scene::default();
+        for clipped in &output.shapes {
+            collect_scene(&clipped.shape, clipped.clip_rect, &mut scene);
+        }
+        scene
+    }
+
+    /// Runs one frame with the given events.
+    pub fn frame(
+        &mut self,
+        app: &mut thesis_linter::gui::ThesisLinterApp,
+        events: Vec<egui::Event>,
+    ) -> Scene {
+        let input = egui::RawInput {
+            events,
+            ..Default::default()
+        };
+        self.frame_with(app, input)
+    }
+
+    /// Runs `n` frames with no input and returns the last.
+    pub fn settle(&mut self, app: &mut thesis_linter::gui::ThesisLinterApp, n: usize) -> Scene {
+        let mut last = Scene::default();
+        for _ in 0..n {
+            last = self.frame(app, Vec::new());
+        }
+        last
+    }
+
+    /// Moves the pointer to `pos`, then settles.
+    pub fn hover(
+        &mut self,
+        app: &mut thesis_linter::gui::ThesisLinterApp,
+        pos: egui::Pos2,
+    ) -> Scene {
+        self.frame(app, vec![egui::Event::PointerMoved(pos)]);
+        self.settle(app, 30)
+    }
+
+    /// Presses and releases the primary button at `pos`, then settles.
+    pub fn click(
+        &mut self,
+        app: &mut thesis_linter::gui::ThesisLinterApp,
+        pos: egui::Pos2,
+    ) -> Scene {
+        self.frame(app, vec![egui::Event::PointerMoved(pos)]);
+        self.frame(app, vec![button(pos, true)]);
+        self.frame(app, vec![button(pos, false)]);
+        self.settle(app, 30)
+    }
+
+    /// Presses `key` with `modifiers`, then releases it.
+    pub fn key(
+        &mut self,
+        app: &mut thesis_linter::gui::ThesisLinterApp,
+        key: egui::Key,
+        modifiers: egui::Modifiers,
+    ) -> Scene {
+        self.frame(app, vec![key_event(key, modifiers, true)]);
+        self.frame(app, vec![key_event(key, modifiers, false)])
+    }
+
+    /// The response of the widget that has keyboard focus, as drawn in the last frame.
+    pub fn focused(&self) -> Option<egui::Response> {
+        let id = self.ctx.memory(|m| m.focused())?;
+        self.ctx.read_response(id)
+    }
+
+    /// The rect of the widget that has keyboard focus, as drawn in the last frame.
+    pub fn focused_rect(&self) -> Option<egui::Rect> {
+        self.focused().map(|r| r.rect)
+    }
+}
+
+pub fn button(pos: egui::Pos2, pressed: bool) -> egui::Event {
+    egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    }
+}
+
+pub fn key_event(key: egui::Key, modifiers: egui::Modifiers, pressed: bool) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers,
     }
 }
 
@@ -201,24 +452,5 @@ pub fn render(
     width: f32,
     height: f32,
 ) -> Vec<Drawn> {
-    let ctx = egui::Context::default();
-    thesis_linter::theme::setup(&ctx);
-    let mut frame = eframe::Frame::_new_kittest();
-    let mut last = Vec::new();
-    for _ in 0..5 {
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(width, height),
-            )),
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| eframe::App::ui(app, ui, &mut frame));
-        output.textures_delta.clear();
-        last.clear();
-        for clipped in &output.shapes {
-            collect(&clipped.shape, clipped.clip_rect, &mut last);
-        }
-    }
-    last
+    Gui::new(width, height).settle(app, 5).texts
 }

@@ -115,12 +115,16 @@ impl Theme {
         v.menu_corner_radius = CornerRadius::ZERO;
         v.window_shadow = Shadow::NONE;
         v.popup_shadow = Shadow::NONE;
+        v.text_cursor.stroke = Stroke::new(2.0, self.ink);
+        v.ime_composition.active_underline_stroke = Stroke::new(2.0, self.ink);
+        v.ime_composition.inactive_underline_stroke = Stroke::new(2.0, self.muted);
         v.striped = false;
         v.disabled_alpha = 0.55;
         v
     }
 
-    /// Turns `v` into the visuals of the one filled primary button: `accent`, `accent_2` on hover and press.
+    /// Turns `v` into the visuals of the one filled primary button: `accent`, `accent_2` on hover and
+    /// press, and no stroke (see `focus_ring`).
     pub fn primary_visuals(&self, v: &mut Visuals) {
         let w = &mut v.widgets;
         for (state, fill) in [
@@ -134,6 +138,31 @@ impl Theme {
         }
         w.inactive.bg_stroke = Stroke::NONE;
         w.hovered.bg_stroke = Stroke::NONE;
+        w.active.bg_stroke = Stroke::NONE;
+    }
+
+    /// A 2 px `focus` ring just inside `rect`, for controls that draw no ring of their own.
+    pub fn focus_ring(&self, painter: &egui::Painter, rect: egui::Rect) {
+        painter.rect_stroke(
+            rect,
+            CornerRadius::same(CONTROL_RADIUS),
+            Stroke::new(2.0, self.focus),
+            egui::StrokeKind::Inside,
+        );
+    }
+
+    /// Turns `v` into the visuals of the `paper_2` chrome (top bar and rail): hover and press stay a
+    /// paper step darker than the ground under them.
+    pub fn chrome_visuals(&self, v: &mut Visuals) {
+        let w = &mut v.widgets;
+        for (state, fill) in [
+            (&mut w.hovered, self.paper_3),
+            (&mut w.open, self.paper_3),
+            (&mut w.active, self.rule),
+        ] {
+            state.bg_fill = fill;
+            state.weak_bg_fill = fill;
+        }
     }
 
     /// Sets the light visuals and DESIGN: Space values on `ctx`, whatever the OS theme is.
@@ -149,6 +178,8 @@ impl Theme {
             s.window_margin = Margin::same(PANEL_MARGIN);
             s.menu_margin = Margin::same(8);
             s.indent = 16.0;
+            // WHY: the scroll fade is a gradient, which DESIGN: Bans forbids.
+            s.scroll.fade.strength = 0.0;
         });
     }
 }
