@@ -164,8 +164,8 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **R-063:** Both Save buttons stay reachable with any dictionary length. *(existing test: save_buttons_stay_on_screen_with_long_dictionary)*
 
 ### Platforms
-- **R-064:** The crate builds, passes `scripts/validate.sh`, and opens its GUI on Linux (X11 and Wayland) and on Windows (D-006). *(not yet tested)*
-- **R-065:** Output-path aliasing (R-010) follows the file system: on a case-insensitive file system a different letter case of the input is rejected; on a case-sensitive one it is a different file and is allowed, and the input stays byte-identical. *(not yet tested)*
+- **R-064:** The crate builds, passes `scripts/validate.sh`, and opens its GUI on Linux (X11 and Wayland) and on Windows (D-006). *(existing test: validate on Linux)*
+- **R-065:** Output-path aliasing (R-010) follows the file system: on a case-insensitive file system a different letter case of the input is rejected; on a case-sensitive one it is a different file and is allowed, and the input stays byte-identical. *(existing test: case_variant_output_follows_file_system)*
 
 ### Product name
 - **R-066:** The product is named Thesis Linter: the binary is `thesis-linter` (`thesis-linter.exe` on Windows), `--help` names `thesis-linter`, the window title is `Thesis Linter`, and the HTML report title and heading are `Thesis Linter report` (D-007). *(not yet tested)*

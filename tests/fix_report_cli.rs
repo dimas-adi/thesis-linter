@@ -96,7 +96,11 @@ fn fix_rejects_aliased_output_paths() {
         absolute,
     ];
     if cfg!(windows) {
-        spellings.extend([r".\in.docx".to_string(), "IN.DOCX".to_string()]);
+        spellings.push(r".\in.docx".to_string());
+    }
+    // WHY: a case variant is the same file only on a case-insensitive file system (R-065).
+    if same_file::is_same_file(d.join("in.docx"), d.join("IN.DOCX")).unwrap_or(false) {
+        spellings.push("IN.DOCX".to_string());
     }
     for out_path in &spellings {
         let out = run(d, &["check", "in.docx", "--fix", out_path]);

@@ -128,13 +128,16 @@ fn gui_outputs_cannot_overwrite_input() {
     let before = std::fs::read(&input).unwrap();
     std::fs::create_dir(d.join("sub")).unwrap();
     std::fs::hard_link(&input, d.join("link.docx")).unwrap();
-    let spellings = [
+    let mut spellings = vec![
         input.clone(),
         d.join("./in.docx"),
-        d.join("IN.DOCX"),
         d.join("sub/../in.docx"),
         d.join("link.docx"),
     ];
+    // WHY: a case variant is the same file only on a case-insensitive file system (R-065).
+    if same_file::is_same_file(&input, d.join("IN.DOCX")).unwrap_or(false) {
+        spellings.push(d.join("IN.DOCX"));
+    }
     for out in &spellings {
         app.auto_fix(out);
         assert!(
@@ -151,6 +154,29 @@ fn gui_outputs_cannot_overwrite_input() {
         );
         assert_eq!(std::fs::read(&input).unwrap(), before, "html {out:?}");
     }
+}
+
+#[test]
+fn case_variant_output_follows_file_system() {
+    let tmp = tempfile::tempdir().unwrap();
+    let d = tmp.path();
+    let mut app = app_with_doc(d);
+    let input = d.join("in.docx");
+    let variant = d.join("IN.DOCX");
+    let before = std::fs::read(&input).unwrap();
+    let case_insensitive = same_file::is_same_file(&input, &variant).unwrap_or(false);
+    app.auto_fix(&variant);
+    if case_insensitive {
+        assert!(app.status.starts_with("Error"), "{}", app.status);
+    } else {
+        assert!(!app.status.starts_with("Error"), "{}", app.status);
+        assert!(
+            std::fs::read_dir(d)
+                .unwrap()
+                .any(|e| e.unwrap().file_name() == "IN.DOCX")
+        );
+    }
+    assert_eq!(std::fs::read(&input).unwrap(), before);
 }
 
 #[test]

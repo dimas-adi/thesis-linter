@@ -14,6 +14,17 @@ cargo build --release      # target/release/docx-lint.exe
 bash scripts/validate.sh   # fmt + clippy + tests + release build; must print VALIDATE OK
 ```
 
+## Build on Linux
+
+Linux (x86_64, X11 or Wayland) is supported. Install the system packages first
+(Debian/Ubuntu names):
+
+```bash
+sudo apt install pkg-config libwayland-dev libxkbcommon-dev
+cargo build --release      # target/release/docx-lint
+bash scripts/validate.sh
+```
+
 ## CLI usage
 
 ```bash
