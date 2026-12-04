@@ -60,24 +60,26 @@ Then:
 
 ## Migrating an existing project
 1. Tag the current state (`git tag before-loop`) and work on a branch.
-2. Archive old planning docs into `docs/archive/` (gitignored); code, schema, and tests become the only sources of truth.
+2. Move old planning docs into `docs/archive/` with `git mv` (they stay tracked, so their history is kept; agents never read them). Code, schema, and tests become the only sources of truth.
 3. Phase 1 builds the harness without touching production code. If existing analysis shows warnings, list them, do not fix them yet.
 4. Review + fix pairs per area (backend, then frontend) before new features, so features land on a clean base.
 5. Then feature phases, then a security review of the new diff, then release.
 
 ## Reviews
-- Always a new `[opus]` session, never the one that wrote the code.
-- Measured proof beats reasoning: throwaway scripts outside the repo, parallel requests for races, timing for enumeration.
-- Output: `docs/reviews/<scope>.md` with a "Checked, no finding" list and one findings table; fix tasks go straight into TASKS as their own numbered phase.
-- The human reads the review before running fixes. The planner may adjust tasks (e.g. extend a fix to a sibling case the review missed).
+The agent's part is `docs/REVIEW-LOOP.md`. The human reads the review before running fixes. The planner may adjust tasks (e.g. extend a fix to a sibling case the review missed).
 
 ## When things go wrong
 - **Red before start:** fix the environment (missing local env, service down), not the code.
-- **`[!]` after 3 attempts:** new `[opus]` session, `/loop-task Tn.m`; then `/loop-phase N` in a new session finishes the rest.
+- **`[!]` (stuck after 3 attempts, or `conflict`):** new `[opus]` session, `/loop-task Tn.m`; then `/loop-phase N` in a new session finishes the rest.
 - **Session interrupted** (crash, context limit, closed terminal): new session, `/loop-phase N`. It resumes from the first open task.
 - **`[!] needs owner decision`:** `/loop-analyze <phase>` asks the question, records the answer in SPEC Decisions, and updates the task. Then `/loop-phase N`.
 - **Human check fails:** reproduce it in a test first. The bug becomes a task with a regression test (`/loop-feature "bug: ..."`).
 - **Out of time:** use the ROADMAP cut line: keep what is green, record the rest as a limitation.
+
+## Permissions
+Commands that set up permissions (`/loop-init`, `/loop-migrate`) do this for each installed harness:
+- Claude Code (`.claude/settings.json` exists): if `.claude/settings.loop-template.json` exists, merge its `permissions` lists into `.claude/settings.json` (keep every existing rule; ask the human if an existing allow rule would let the agent commit, push, or read secrets), then delete the template. Add a `Read(<path>)` entry under `permissions.deny` for each protected file listed in SPEC that is not covered yet. Keep the file valid JSON.
+- Antigravity (`.agents/rules/loop.md` exists): its permissions live outside the repo, so edit nothing. In your reply, list the `read_file(<path>)` deny entries the human must add for the protected files listed in SPEC (README: Izin Antigravity).
 
 ## Planning chat on claude.ai
 Copy this when you start:

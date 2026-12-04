@@ -1,0 +1,7 @@
+#!/bin/sh
+# loop-kit guard: agents never change git refs (commit, tag, branch, reset), even with --no-verify.
+# WHY: git runs this hook for every ref update and --no-verify does not skip it. Same markers as pre-commit.
+if [ "${CLAUDE_CODE_CHILD_SESSION:-}" = "1" ] || [ "${ANTIGRAVITY_AGENT:-}" = "1" ]; then
+  echo "loop-kit guard: blocked. Agents never change git refs; the human commits at the gate." >&2
+  exit 1
+fi
