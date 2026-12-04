@@ -15,7 +15,7 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - **GUI crates:** `eframe` 0.37 (`glow`, `default_fonts`), `rfd` 0.17.
 - **Dev crates:** `tempfile` 3.27.
 - **Maintenance:** `.github/dependabot.yml` opens weekly Cargo update PRs. There is no CI pipeline.
-- **Host:** Windows 11, Git Bash for scripts, `core.autocrlf=true`. `.gitattributes` keeps `*.sh` at LF.
+- **Host:** Windows 11, Git Bash for scripts, `core.autocrlf=true`. `.gitattributes` keeps `*.sh` at LF. Linux (x86_64, X11 or Wayland) is a supported host too from Phase 6 (D-006); the owner develops on Linux.
 
 ## Layout
 - `src/main.rs`: argument parsing, CLI/GUI switch, exit codes.
@@ -25,6 +25,9 @@ Standalone Windows tool that lints academic `.docx` theses against a configurabl
 - `src/fixer.rs`: `fix_file`, `fix_xml`, italic run splitting.
 - `src/report.rs`: HTML report.
 - `src/gui.rs`: `DocxLintApp` state, actions, and `egui` panels.
+- `src/theme.rs` *(from Phase 8)*: `Theme` color tokens, text styles, and bundled font setup from `docs/DESIGN.md`.
+- `assets/fonts/`: bundled OFL fonts (Atkinson Hyperlegible, IBM Plex Mono) and their licenses.
+- `docs/DESIGN.md`: the GUI design contract (D-008).
 - `tests/`: `check_cli`, `config_cli`, `structure_cli`, `academic_cli`, `fix_report_cli`, `gui_state`, `phase4_cli`, `common/mod.rs`.
 - `scripts/validate.sh`: the gate. `docs/reviews/`: review output. `docs/archive/`: old planning docs.
 - `./profiles/` is runtime user data relative to the working directory. It is not part of the repo.
@@ -160,10 +163,26 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **R-062:** GUI Save never replaces a different existing profile. *(existing test: save_refuses_to_replace_another_profile)*
 - **R-063:** Both Save buttons stay reachable with any dictionary length. *(existing test: save_buttons_stay_on_screen_with_long_dictionary)*
 
+### Platforms
+- **R-064:** The crate builds, passes `scripts/validate.sh`, and opens its GUI on Linux (X11 and Wayland) and on Windows (D-006). *(not yet tested)*
+- **R-065:** Output-path aliasing (R-010) follows the file system: on a case-insensitive file system a different letter case of the input is rejected; on a case-sensitive one it is a different file and is allowed, and the input stays byte-identical. *(not yet tested)*
+
+### Product name
+- **R-066:** The product is named Thesis Linter: the binary is `thesis-linter` (`thesis-linter.exe` on Windows), `--help` names `thesis-linter`, the window title is `Thesis Linter`, and the HTML report title and heading are `Thesis Linter report` (D-007). *(not yet tested)*
+
+### GUI design (`docs/DESIGN.md`)
+- **R-067:** Every GUI color comes from the `Theme` tokens in DESIGN: Tokens, in a light and a dark theme, and each text token meets the DESIGN contrast floor of 4.5:1 on its backgrounds. *(not yet tested)*
+- **R-068:** The bundled fonts from `assets/fonts/` are installed into the `egui` context at startup and mapped to the DESIGN: Type roles; no installed system font is needed. *(not yet tested)*
+- **R-069:** With no document loaded, the central panel shows `Open a thesis (.docx) or drop it here.` and an `Open thesis…` button, and no findings table. *(not yet tested)*
+- **R-070:** Each finding row shows the paragraph number (`¶ <n>`, or `Document` for 0), the human label from DESIGN: Copy, the code, and the message; each filter tab shows its count, and the counts match `filtered()`. *(not yet tested)*
+- **R-071:** A clean run shows `No violations found.`; a tab with no findings shows `No <tab> findings.`. *(not yet tested)*
+- **R-072:** At 800x600 every text shape, including a 400-character message and a 120-character file name, lies inside its clip rect and the window. *(not yet tested)*
+- **R-073:** A status starting with `Error` is drawn in the `danger` token; other statuses use `ink_muted`. *(not yet tested)*
+
 ## Non-Goals
 - Checking anything other than `word/document.xml`: headers, footers, footnotes, and `styles.xml` are out of scope (D-002).
 - Auto-fixing headings, captions, citations, or draft tokens: these are only reported (D-002).
-- Official support for any OS other than Windows (D-002).
+- Official support for macOS or any OS other than Windows and Linux (D-002, D-006).
 - Network access, telemetry, or a CI pipeline; the quality gate is the local `scripts/validate.sh` (D-002).
 
 ## Human-Only Checks
@@ -171,6 +190,8 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **H-GUI:** The window, panels, drag-and-drop, and the Windows Open and Save dialogs work on a real screen.
 - **H-EXE:** Double-clicking `docx-lint.exe` from another folder, on a machine without the Rust toolchain, opens the GUI.
 - **H-REAL:** A real thesis, kept outside the repo, gives no false positives the owner considers wrong.
+- **H-LINUX:** On the owner's Linux laptop, `cargo run --release` with no arguments opens the GUI, and the Open and Save dialogs and drag-and-drop work.
+- **H-DESIGN:** At 1280x800 in light and dark OS themes, the owner finds the GUI matches `docs/DESIGN.md`: regions, states, copy, and none of the DESIGN: Bans.
 
 ## Decisions
 - **D-001 (2026-11-05):** What must not change? The CLI contract, input-file safety, the profile format, and the launch mode. Rules: R-001 to R-006, R-010, R-040, R-044, R-045.
@@ -178,3 +199,6 @@ State and isolation: tests write only inside `tempfile` directories, use no netw
 - **D-003 (2026-11-05):** What only a human can check? Real Word, the real GUI, the double-clicked `.exe`, and a real thesis. Checks: H-WORD, H-GUI, H-EXE, H-REAL.
 - **D-004 (2026-11-05):** Which old docs are archived? The old `docs/SPEC.md`, `ROADMAP.md`, `TASKS.md`, `AGENTS.md`, and root `GEMINI.md` move to `docs/archive/`. `README.md` stays.
 - **D-005 (2026-11-05, planner default):** Real thesis `.docx` files are protected and `*.docx` and `/profiles/` are gitignored, because tests need neither and `git add -A` would otherwise commit personal data. The owner may override this. Rules: Protected Files.
+- **D-006 (2026-12-04):** Which operating systems? Linux and Windows; the owner develops on Linux. Rules: R-064, R-065; Non-Goals; Checks: H-LINUX.
+- **D-007 (2026-12-04):** What is the product called? Thesis Linter, matching the repository; the binary becomes `thesis-linter`. The profile format and `./profiles/` stay unchanged (R-044). Rules: R-066.
+- **D-008 (2026-12-04):** How should the GUI look? It follows `docs/DESIGN.md`, adapted from the impeccable design skill (Operate mode, craft floor). Rules: R-067 to R-073; Checks: H-DESIGN.

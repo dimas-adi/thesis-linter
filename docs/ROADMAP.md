@@ -44,4 +44,39 @@ Phase numbers restart at this migration. Commits before the `before-loop` tag us
 **Human checks:** H-GUI, H-EXE.
 **Commit:** `fix(gui): apply gui review findings`
 
+## Phase 6: Linux Support (PENDING)
+**Goal:** Build, test, and run the CLI and GUI on Linux (X11 and Wayland) as well as Windows, so the owner can develop on a Linux laptop (D-006).
+**Model:** Sonnet, default effort.
+**Exit gate:** `bash scripts/validate.sh` exits 0 on Linux with a raised baseline; `cargo tree -e features -i winit` lists `x11` and `wayland`.
+**Human checks:** H-LINUX.
+**Commit:** `feat(platform): build and run on linux`
+
+## Phase 7: Rename to Thesis Linter (PENDING)
+**Goal:** Rename the product from `docx-lint` to Thesis Linter everywhere a person sees it: crate, binary, window title, CLI help, HTML report, README, and SPEC (D-007). Profile files and the profiles folder stay as they are.
+**Model:** Sonnet, default effort.
+**Exit gate:** `bash scripts/validate.sh` exits 0 and prints `smoke: release binary OK`; `grep -rnE "docx-lint|docx_lint|DocxLint" src tests scripts Cargo.toml README.md` prints nothing.
+**Human checks:** H-EXE.
+**Commit:** `refactor: rename docx-lint to Thesis Linter`
+
+## Phase 8: GUI Redesign (PENDING)
+**Goal:** Rebuild the GUI on the design contract in `docs/DESIGN.md` (adapted from the impeccable design skill): theme tokens, bundled fonts, the four layout regions, designed empty, clean, filtered, and error states, and a findings table with human labels and the paragraph margin (D-008). No change to lint, fix, or profile behavior.
+**Model:** Sonnet, default effort.
+**Exit gate:** `bash scripts/validate.sh` exits 0 with a raised baseline; `grep -rn "Color32::from_rgb" src | grep -v src/theme.rs` prints nothing.
+**Human checks:** H-GUI, H-DESIGN.
+**Commit:** `feat(gui): redesign on the design contract`
+
+## Phase 9: GUI Design Review (PENDING)
+**Goal:** Review `src/gui.rs` and `src/theme.rs` against `docs/DESIGN.md` (tokens, type, space, states, copy, bans) and SPEC R-063 to R-073, then write fix tasks into Phase 10.
+**Model:** Opus, effort high.
+**Exit gate:** `bash scripts/validate.sh` exits 0; `docs/reviews/gui-design.md` exists; Phase 10 in `docs/TASKS.md` has tasks or a `Not fixing:` list; no file outside `docs/reviews/` and `docs/TASKS.md` changed.
+**Human checks:** None. The owner reads `docs/reviews/gui-design.md` before Phase 10.
+**Commit:** `docs(review): gui design review`
+
+## Phase 10: GUI Design Fixes (PENDING)
+**Goal:** Apply the tasks from Phase 9.
+**Model:** Sonnet, default effort.
+**Exit gate:** `bash scripts/validate.sh` exits 0 with a raised baseline; no rule in SPEC still ends with *(not yet tested)*.
+**Human checks:** H-GUI, H-DESIGN.
+**Commit:** `fix(gui): apply gui design review findings`
+
 New features: plan them with `/loop-feature`.
